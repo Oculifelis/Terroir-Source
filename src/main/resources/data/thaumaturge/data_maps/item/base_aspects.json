@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "thaumaturge"
+    }
+  ],
+  "values": {
+    "terroir:tasting_spoon": [
+      {
+        "aspect": "thaumaturge:sensus",
+        "amount": 1
+      },
+      {
+        "aspect": "thaumaturge:instrumentum",
+        "amount": 1
+      },
+      {
+        "aspect": "thaumaturge:herba",
+        "amount": 1
+      }
+    ]
+  }
+}

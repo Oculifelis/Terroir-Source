@@ -1,0 +1,8 @@
+{
+  "colour": 15755806,
+  "blocks": "#terroir:notes/ember",
+  "effect": {
+    "id": "minecraft:fire_resistance",
+    "duration": 400
+  }
+}

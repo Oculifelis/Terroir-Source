@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:honey_bottle",
+    "minecraft:honeycomb",
+    {
+      "id": "complicated_bees:comb",
+      "required": false
+    },
+    {
+      "id": "complicated_bees:honey_droplet",
+      "required": false
+    }
+  ]
+}

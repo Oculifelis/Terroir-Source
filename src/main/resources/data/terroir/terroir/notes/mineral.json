@@ -1,0 +1,8 @@
+{
+  "colour": 10465983,
+  "blocks": "#terroir:notes/mineral",
+  "effect": {
+    "id": "minecraft:haste",
+    "duration": 400
+  }
+}

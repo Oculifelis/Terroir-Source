@@ -1,0 +1,8 @@
+{
+  "colour": 15262936,
+  "blocks": "#terroir:notes/salt",
+  "effect": {
+    "id": "minecraft:water_breathing",
+    "duration": 400
+  }
+}

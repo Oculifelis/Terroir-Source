@@ -1,0 +1,8 @@
+{
+  "colour": 11065584,
+  "blocks": "#terroir:notes/frost",
+  "effect": {
+    "id": "minecraft:slow_falling",
+    "duration": 200
+  }
+}

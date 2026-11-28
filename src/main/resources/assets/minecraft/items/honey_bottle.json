@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "terroir:notes",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "terroir:item/honey_bottle_notes",
+      "tints": [
+        {"type": "minecraft:constant", "value": -1},
+        {"type": "terroir:note"}
+      ]
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/honey_bottle"
+    }
+  }
+}

@@ -1,0 +1,113 @@
+// Terroir for NeoForge 26.x, an addon for Complicated Bees.
+// Select the Minecraft version with -PmcTarget.
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+def mcTarget = providers.gradleProperty('mcTarget').getOrElse('26.1.2')
+def targets = [
+    '26.1.2': [neo: '26.1.2.122', minimum: '26.1.2.71', jei: '29.47.0.111', jade: 'Pr1h4azo', jadeFile: 'Jade-mc26.1-NeoForge-26.1.12.jar', beesPort: 6],
+    '26.2'  : [neo: '26.2.0.93', minimum: '26.2.0.57', jei: '30.42.0.237', jade: 'GBES6etT', jadeFile: 'Jade-mc26.2-NeoForge-26.2.10.jar', beesPort: 6],
+    '26.3'  : [neo: '26.3.0.101', minimum: '26.3.0.101', jei: '31.17.0.108', jade: 'dVB8U7Td', jadeFile: 'Jade-mc26.3-NeoForge-26.3.5.jar', beesPort: 8]
+]
+def target = targets[mcTarget]
+if (target == null) throw new GradleException("Unsupported target: ${mcTarget}")
+sourceSets.main.java.srcDir(mcTarget == '26.3' ? 'src/26.3/java' : 'src/26.1-26.2/java')
+
+// Complicated Bees jar for the same Minecraft target: libs/<minecraft>/complicated_bees-neoforge-*.jar (exactly one), or -PcbJar=<path>.
+def libsDir = file("libs/${mcTarget}")
+def cbJar = providers.gradleProperty('cbJar').map { file(it) }.getOrElse(null)
+if (cbJar == null) {
+    def found = (libsDir.listFiles() ?: []).findAll { it.name ==~ /complicated_bees-neoforge-.*\.jar/ }
+    if (found.size() != 1) throw new GradleException("Expected exactly one Complicated Bees jar in libs/${mcTarget}/ (found ${found.size()}), or pass -PcbJar=<path>.")
+    cbJar = found[0]
+}
+// Use the pinned Jade API even when a local development jar is absent.
+def jadeFile = new File(libsDir, target.jadeFile)
+def jade = jadeFile.isFile() ? files(jadeFile) : "maven.modrinth:jade:${target.jade}"
+def compatChecks = providers.gradleProperty('compatChecks').isPresent()
+
+version = "${file('VERSION').text.trim()}+${mcTarget}"
+group = 'dev.oculifelis.terroir'
+base.archivesName = 'terroir-neoforge'
+layout.buildDirectory = file("build/${mcTarget}")
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+repositories {
+    maven { url = 'https://maven.blamejared.com/' }
+    mavenCentral()
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+configurations { runtimeClasspath.extendsFrom localRuntime }
+
+sourceSets {
+    gameTest {
+        java.setSrcDirs(['src/gametest/java'])
+        resources.setSrcDirs(['src/gametest/resources'])
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = target.neo
+    mods {
+        terroir { sourceSet sourceSets.main }
+        terroir_checks { sourceSet sourceSets.gameTest }
+    }
+    runs {
+        server {
+            server()
+            programArgument '--nogui'
+            gameDirectory = file("run/${mcTarget}/server")
+            loadedMods = [neoForge.mods.terroir]
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = file("run/${mcTarget}/gametest")
+            loadedMods = [neoForge.mods.terroir, neoForge.mods.terroir_checks]
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'terroir'
+            systemProperty 'java.awt.headless', 'true'
+            systemProperty 'terroir.checkJade', compatChecks.toString()
+        }
+        configureEach { jvmArgument '-Xmx2G'; jvmArgument '-XX:ActiveProcessorCount=4'; logLevel = org.slf4j.event.Level.INFO }
+    }
+}
+
+neoForge.addModdingDependenciesTo(sourceSets.gameTest)
+
+dependencies {
+    implementation files(cbJar)
+    compileOnly jade
+    if (compatChecks) {
+        localRuntime jade
+        localRuntime "mezz.jei:jei-${mcTarget}-neoforge:${target.jei}"
+    }
+    compileOnly "mezz.jei:jei-${mcTarget}-common-api:${target.jei}"
+    compileOnly "mezz.jei:jei-${mcTarget}-neoforge-api:${target.jei}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xmaxerrs', '500', '-Xlint:-removal']
+}
+
+tasks.named('processResources') {
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand mod_version: project.version, minecraft_version: mcTarget, neo_min_version: target.minimum, bees_port: target.beesPort
+    }
+}
+
+tasks.named('jar') { from('LICENSE.txt') }
+
+// Release jar name, the same format for every mod and MC version: <modid>-<mc>-<version>.jar
+afterEvaluate {
+    def releaseVersion = project.version.toString().replaceFirst(/\+(?:mc)?\d+(?:\.\d+)*/, '').replaceFirst(/-(?:neoforge|forge|fabric)$/, '')
+    def releaseJar = ['remapJar', 'reobfJar', 'jar'].collect { tasks.findByName(it) }.find { it instanceof AbstractArchiveTask }
+    if (releaseJar != null) releaseJar.archiveFileName.set("terroir-${mcTarget}-${releaseVersion}.jar")
+}

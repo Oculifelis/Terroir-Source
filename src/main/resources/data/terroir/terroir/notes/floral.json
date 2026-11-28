@@ -1,0 +1,8 @@
+{
+  "colour": 15043776,
+  "blocks": "#terroir:notes/floral",
+  "effect": {
+    "id": "minecraft:regeneration",
+    "duration": 100
+  }
+}
